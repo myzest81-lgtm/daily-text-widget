@@ -175,6 +175,40 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(22); gravity = Gravity.CENTER_HORIZONTAL })
 
+        // ---- 업데이트 ----
+        val updateInfo = sectionLabel().apply { text = "현재 버전: v${Updater.current(this@MainActivity)}" }
+        root.addView(updateInfo)
+        val updateBtn = Button(this)
+        fun showPending(v: Long?) {
+            updateBtn.text = if (v != null) "새 버전 v$v 내려받기" else "업데이트 확인"
+        }
+        showPending(Updater.pending(this))
+        updateBtn.setOnClickListener {
+            Updater.pending(this)?.let {
+                // 브라우저가 APK를 받으면 알림이나 다운로드 목록에서 눌러 설치(기존 앱 위에 덮어씀)
+                startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Updater.APK_URL)))
+                return@setOnClickListener
+            }
+            updateBtn.isEnabled = false
+            updateBtn.text = "확인 중…"
+            Thread {
+                val result = runCatching { Updater.check(applicationContext) }
+                runOnUiThread {
+                    updateBtn.isEnabled = true
+                    showPending(result.getOrNull())
+                    val msg = result.fold(
+                        { if (it != null) "새 버전 v$it 이 있습니다." else "최신 버전입니다." },
+                        { "확인하지 못했습니다: ${it.message}" }
+                    )
+                    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+                    pushToWidgets()
+                }
+            }.start()
+        }
+        root.addView(updateBtn, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.CENTER_HORIZONTAL })
+
         setContentView(ScrollView(this).apply {
             setBackgroundColor(getColor(R.color.bg))
             addView(root)

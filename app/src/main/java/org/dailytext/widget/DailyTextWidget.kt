@@ -58,6 +58,8 @@ class DailyTextWidget : AppWidgetProvider() {
                         DailyTextRepo.saveError(app, e.message ?: "불러오지 못했습니다.")
                     }
                 }
+                // ↻는 바로 확인, 자동 갱신은 6시간 간격. 실패해도 성구 표시는 그대로.
+                try { if (force) Updater.check(app) else Updater.checkIfDue(app) } catch (_: Exception) {}
                 updateAll(app, loading = false)
             } catch (e: Exception) {
                 // 위젯을 그리다 문제가 생겨도 앱 전체가 멈추지 않게 한다.
@@ -111,10 +113,12 @@ class DailyTextWidget : AppWidgetProvider() {
                     loading -> "불러오는 중…"
                     !isToday -> DailyTextRepo.lastError(ctx)?.let { "⚠ $it  (새로 고침을 눌러 보세요)" }
                         ?: "불러오는 중…"
-                    else -> ""
+                    else -> Updater.pending(ctx)?.let { "⬆ 새 버전 v$it — 여기를 눌러 업데이트" } ?: ""
                 }
                 v.setTextViewText(R.id.status, status)
                 v.setViewVisibility(R.id.status, if (status.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
+                // 상태 줄 탭 → 새 APK 내려받기(업데이트 안내가 떠 있을 때 의미가 있음)
+                v.setOnClickPendingIntent(R.id.status, openUrl(ctx, Updater.APK_URL, 6))
 
                 // 새로 고침 버튼
                 v.setOnClickPendingIntent(R.id.refresh, broadcast(ctx, ACTION_REFRESH, 1))
@@ -150,6 +154,14 @@ class DailyTextWidget : AppWidgetProvider() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val flag = if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
             return PendingIntent.getActivity(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or flag)
+        }
+
+        fun openUrl(ctx: Context, url: String, code: Int): PendingIntent {
+            val i = Intent(ctx, OpenActivity::class.java).setData(Uri.parse(url))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return PendingIntent.getActivity(
+                ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         fun broadcast(ctx: Context, action: String, code: Int): PendingIntent {
