@@ -92,7 +92,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
         }
         pSource = TextView(this).apply {
-            text = getString(R.string.source)
+            text = getString(R.string.source) + java.time.LocalDate.now().year
             setTextColor(link)
             setPadding(0, dp(10), 0, 0)
         }

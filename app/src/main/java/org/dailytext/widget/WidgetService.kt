@@ -35,6 +35,8 @@ class WidgetService : RemoteViewsService() {
             val vis = if (WidgetSettings.showBody(ctx)) android.view.View.VISIBLE else android.view.View.GONE
             v.setViewVisibility(R.id.body, vis)
             v.setViewVisibility(R.id.source, vis)
+            // 연도는 성구 날짜에서 가져온다(2026 고정 표기 버그 수정)
+            v.setTextViewText(R.id.source, ctx.getString(R.string.source) + d.date.take(4))
             v.setTextViewText(R.id.theme, DailyTextRepo.themeStyled(d.themeHtml, link))
             v.setTextViewText(R.id.body, DailyTextRepo.styled(d.bodyHtml, link))
             v.setOnClickFillInIntent(R.id.item_root, Intent())
